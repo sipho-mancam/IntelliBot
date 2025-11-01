@@ -6,6 +6,8 @@
 #include <queue>
 #include "BotBrains.h"
 #include <array>
+#include <atomic>
+
 
 class RocketChatAPI
 {
@@ -23,6 +25,7 @@ public:
 	void getRoomsList();
 	void subscribeNotifications();
 	void listenForMessages(std::unique_ptr<BotBrains>& botBrain);
+	void processIncomingMessages();
 
 
 private:
@@ -32,7 +35,9 @@ private:
 	std::string host, port, path, auth_token, userId;
 	std::unordered_map < std::string, std::array<long, 2>> roomsMap;
 	std::queue<json> messageQueue;
+	std::unique_ptr<BotBrains> botBrain;
+	std::atomic<bool> exit;
 	long messageCounter;
-
+	std::thread* recvThread;
 };
 

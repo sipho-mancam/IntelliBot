@@ -131,12 +131,22 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\HttpClient.cpp" />
+    <ClCompile Include="src\LMSRequestBuilder.cpp" />
+    <ClCompile Include="src\LMSAPI.cpp" />
+    <ClCompile Include="src\ContextManager.cpp" />
+    <ClCompile Include="src\ProjectManager.cpp" />
     <ClCompile Include="src\BotBrains.cpp" />
     <ClCompile Include="IntelliBot.cpp" />
     <ClCompile Include="src\RocketChatAPI.cpp" />
     <ClCompile Include="src\WebSocketClient.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\HttpClient.h" />
+    <ClInclude Include="src\LMSRequestBuilder.h" />
+    <ClInclude Include="src\LMSAPI.h" />
+    <ClInclude Include="src\ContextManager.h" />
+    <ClInclude Include="src\ProjectManager.h" />
     <ClInclude Include="src\BotBrains.h" />
     <ClInclude Include="src\RocketChatAPI.h" />
     <ClInclude Include="src\WebSocketClient.h" />

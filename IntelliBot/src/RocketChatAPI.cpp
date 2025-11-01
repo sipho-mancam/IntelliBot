@@ -8,7 +8,8 @@ RocketChatAPI::RocketChatAPI(const std::string host, const std::string port, con
     port(port),
     path(path),
     authenticated(false),
-    auth_token("")
+    auth_token(""),
+	exit(false)
 {
 	ws = std::make_unique<WebSocketClient>(host, port, path);
 	ws->connect();
@@ -22,8 +23,11 @@ RocketChatAPI::RocketChatAPI(const std::string host, const std::string port, con
     std::cout << "Starting Rocket Chat API C++ \n";
     // Initialize Rocket Chat WS connection
     initConnection();
-    authenticate("sthembiso.musana", "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918");
+    authenticate("group.leader", "9d74932bdb6f21dc7ab21d6fc5260f474e0d538571fba7a82b74ffe47e6f9a10");
     getAuthenticationToken();
+
+
+	recvThread = new std::thread(&RocketChatAPI::processIncomingMessages, this);
 }
 
 RocketChatAPI::~RocketChatAPI()
@@ -163,7 +167,7 @@ void RocketChatAPI::subscribeNotifications()
 
 void RocketChatAPI::listenForMessages(std::unique_ptr<BotBrains>& botBrain)
 {
-	std::unique_ptr<BotBrains> localBotBrain = std::move(botBrain);
+	this->botBrain = std::move(botBrain);
     while (true)
     {
         json message = ws->getResponse();
@@ -174,14 +178,20 @@ void RocketChatAPI::listenForMessages(std::unique_ptr<BotBrains>& botBrain)
             if (payload.contains("lastMessage"))
             {
                 json lastMessage = payload["lastMessage"];
-				std::string rId = lastMessage["_id"];
-                // check if it's an attachment or a text message
+
+				json user = lastMessage["u"];
+                if (user["_id"] == userId) {
+                    // Skip processing messages sent by the bot itself
+                    continue;
+				}
+				std::string rId = payload["_id"];
+                
                 /// the first element in the array tracks the outgoing count
 				// the second element in the array tracks the incoming count
                 if (!roomsMap.contains(rId))roomsMap[rId] = std::array<long, 2>({ 0, 0 });
 
                 json messageObj;
-
+                // check if it's an attachment or a text message
                 if(lastMessage.contains("attachments"))
                 {
                     messageObj["roomId"] = rId;
@@ -204,9 +214,34 @@ void RocketChatAPI::listenForMessages(std::unique_ptr<BotBrains>& botBrain)
                     continue;
                 }
 
-				localBotBrain->processMessage(messageObj);
+				this->botBrain->processMessage(messageObj);
 
             }
+        }
+    }
+}
+
+void RocketChatAPI::processIncomingMessages()
+{
+    while (!exit)
+    {
+        if (botBrain && !botBrain->isMessageReady())
+        {
+            json response = botBrain->getResponseMessage();
+            // Send response back to Rocket.Chat
+            json send_msg = {
+                {"msg", "method"},
+                {"method", "sendMessage"},
+                {"id", std::to_string(++messageCounter)},
+                {"params", {{
+                    {"rid", response["roomId"]},
+                    {"msg", response["content"]}
+                }}}
+            };
+            ws->send(send_msg);
+        }
+        else {
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
     }
 }

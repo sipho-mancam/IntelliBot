@@ -1,20 +1,12 @@
 #pragma once
 #include <nlohmann/json.hpp>
-
+#include <queue>
+#include "ProjectManager.h"
 
 using json = nlohmann::json;
 
-
-class BotBrains
-{
-public:
-	virtual ~BotBrains() = default;
-	virtual void processMessage(const json& message);
-	virtual bool isMessageReady();
-};
-
 /*
-* Different Agents implement their APIs differently, 
+* Different Agents implement their APIs differently,
 * So Bot Brains will only expect this signature in an Agent
 */
 
@@ -26,4 +18,22 @@ public:
 	virtual void promptAsync(json message, std::function<void(json)> callback) = 0;
 
 };
+
+
+class BotBrains
+{
+public:
+	BotBrains(std::shared_ptr<IntelliBase> agent);
+	virtual ~BotBrains() = default;
+	virtual void processMessage(const json& message);
+	virtual bool isMessageReady();
+	virtual json getResponseMessage();
+
+private:
+	std::queue<json> messageQueue;
+	std::shared_ptr<IntelliBase> agent;
+	std::unique_ptr<ProjectManager> pm;
+};
+
+
 
